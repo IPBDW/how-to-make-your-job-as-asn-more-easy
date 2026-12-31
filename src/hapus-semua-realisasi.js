@@ -1,6 +1,6 @@
 (async function() {
   // Mode pratinjau secara default. Ubah ke true hanya setelah meninjau tabel pratinjau.
-  const HAPUS = false;
+  const HAPUS = true;
   const delay = ms => new Promise(r => setTimeout(r, ms));
   const aspekValid = ['Kuantitas', 'Kualitas', 'Waktu'];
 
