@@ -25,8 +25,15 @@ All files are in the `src` folder.
 | hapus-semua-penilaian.js | Hapus semua penilaian |
 | hapus-rencana-aksi.js | Hapus rencana aksi |
 | isi-penilaian.js | Isi penilaian |
-| realisasi.js | Isi realisasi |
+| realisasi.js | Isi realisasi yang kosong saja |
+| hapus-semua-realisasi.js | Pratinjau atau kosongkan Realisasi dan Sumber Data pada baris aspek yang sudah terisi |
 | rencana-aksi.js | Isi rencana aksi |
+
+## Realisasi scripts
+
+Run `realisasi.js` from the console on the intended e-Kinerja page and period. It fills only empty Realisasi cells, uses the three constants at the top, and saves through the Edit Realisasi modal. Run `hapus-semua-realisasi.js` first with `HAPUS = false` to preview; inspect the table, then change it to `true` and run it only on the intended page and period. It clears only the REALISASI and SUMBER DATA fields in Edit Realisasi for filled aspect rows. If the site requires nonempty values or the modal does not close, it stops. Neither script has been verified against the live site here; modal labels and save behavior must match the UI.
+
+`hapus-semua-penilaian.js` is separate and clicks generic Hapus buttons across its page, so it must not be used to clear Realisasi.
 
 ## License
 
