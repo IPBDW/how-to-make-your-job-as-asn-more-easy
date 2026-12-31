@@ -1,12 +1,11 @@
-// ===== SETTING - UBAH SESUAI KEBUTUHAN =====
-const BULAN = 12;                    // Jumlah bulan realisasi
-const PERSEN_KUANTITAS = "99,6%";    // Realisasi Kuantitas
-const KUALITAS = "100%";             // Realisasi Kualitas
-// ============================================
-
 (async function() {
+  // ===== SETTING - UBAH SESUAI KEBUTUHAN =====
+  const BULAN = 12;                    // Jumlah bulan realisasi
+  const PERSEN_KUANTITAS = "99,6%";    // Realisasi Kuantitas
+  const KUALITAS = "100%";             // Realisasi Kualitas
+  // ============================================
+
   const delay = ms => new Promise(r => setTimeout(r, ms));
-  const konfirmasi = window.confirm;
 
   async function ketikTeks(input, teks) {
     input.value = '';
@@ -24,7 +23,7 @@ const KUALITAS = "100%";             // Realisasi Kualitas
     return kata.join(' ');
   }
 
-  const editBtns = [...document.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Edit');
+  const editBtns = [...document.querySelectorAll('table button')].filter(b => b.textContent.trim() === 'Edit');
   const rencana = [];
   for (const btn of editBtns) {
     const tr = btn.closest('tr');
@@ -38,11 +37,13 @@ const KUALITAS = "100%";             // Realisasi Kualitas
     const sumberData = hapusKataPertama(indikator);
     const realisasi = aspek === 'Kuantitas' ? PERSEN_KUANTITAS : aspek === 'Kualitas' ? KUALITAS : `${BULAN} bulan`;
     const existing = cells[index + 3]?.innerText?.trim() || '';
+    const target = cells[index + 2]?.innerText?.trim() || '';
+    if (!target || !/^(?:\d+(?:[.,]\d+)?\s*%?|\d+(?:[.,]\d+)?\s+\S.*)$/.test(target)) throw new Error(`Target ${aspek} tidak terbaca; proses dihentikan.`);
     rencana.push({btn, aspek, realisasi, sumberData, existing});
   }
 
   console.table(rencana.map(({aspek, realisasi, sumberData, existing}) => ({aspek, realisasi, sumberData, existing: existing || '(kosong)', tindakan: existing ? 'lewati' : 'isi'})));
-  if (!konfirmasi(`Pratinjau ${rencana.length} baris. Lanjutkan mengisi yang kosong? Baris berisi akan dilewati.`)) return console.log('Dibatalkan; tidak ada perubahan.');
+  if (!window.confirm(`Pratinjau ${rencana.length} baris. Lanjutkan mengisi yang kosong? Baris berisi akan dilewati.`)) return console.log('Dibatalkan; tidak ada perubahan.');
 
   for (const item of rencana) {
     if (item.existing) { console.log(`[${item.aspek}] dilewati: realisasi sudah terisi.`); continue; }
@@ -59,7 +60,7 @@ const KUALITAS = "100%";             // Realisasi Kualitas
     await ketikTeks(inputs[0], item.realisasi);
     await ketikTeks(inputs[1], item.sumberData);
     if (inputs[0].value !== item.realisasi || inputs[1].value !== item.sumberData) throw new Error('Nilai tidak masuk sesuai pratinjau; OK tidak ditekan.');
-    if (!konfirmasi(`[${item.aspek}] ${item.realisasi}\nSumber: ${item.sumberData}\nSimpan baris ini?`)) {
+    if (!window.confirm(`[${item.aspek}] ${item.realisasi}\nSumber: ${item.sumberData}\nSimpan baris ini?`)) {
       [...modal.querySelectorAll('button')].find(b => b.textContent.trim() === 'Batal')?.click();
       continue;
     }
