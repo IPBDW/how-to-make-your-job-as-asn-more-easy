@@ -36,7 +36,9 @@
     if (!indikator) throw new Error(`Indikator ${aspek} kosong; proses dihentikan.`);
     const sumberData = hapusKataPertama(indikator);
     const realisasi = aspek === 'Kuantitas' ? PERSEN_KUANTITAS : aspek === 'Kualitas' ? KUALITAS : `${BULAN} bulan`;
-    const existing = cells[index + 3]?.innerText?.trim() || '';
+    const realisasiCell = cells[index + 4];
+    const existing = realisasiCell ? [...realisasiCell.querySelectorAll('button')].some(b => b.textContent.trim() === 'Edit') ? '' : realisasiCell.innerText.trim() : '';
+    if (!realisasiCell) throw new Error(`Sel realisasi ${aspek} tidak ditemukan; proses dihentikan.`);
     const target = cells[index + 2]?.innerText?.trim() || '';
     if (!target || !/^(?:\d+(?:[.,]\d+)?\s*%?|\d+(?:[.,]\d+)?\s+\S.*)$/.test(target)) throw new Error(`Target ${aspek} tidak terbaca; proses dihentikan.`);
     rencana.push({btn, aspek, realisasi, sumberData, existing});
