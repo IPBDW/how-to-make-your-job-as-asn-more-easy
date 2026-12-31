@@ -1,10 +1,12 @@
 // ===== SETTING - UBAH SESUAI KEBUTUHAN =====
-const BULAN = 4;                    // Bulan sekarang (April = 4)
-const PERSEN_KUANTITAS = '8,34%';  // Realisasi Kuantitas
+const BULAN = 12;                    // Jumlah bulan realisasi
+const PERSEN_KUANTITAS = "99,6%";    // Realisasi Kuantitas
+const KUALITAS = "100%";             // Realisasi Kualitas
 // ============================================
 
 (async function() {
   const delay = ms => new Promise(r => setTimeout(r, ms));
+  const konfirmasi = window.confirm;
 
   async function ketikTeks(input, teks) {
     input.value = '';
@@ -23,62 +25,46 @@ const PERSEN_KUANTITAS = '8,34%';  // Realisasi Kuantitas
   }
 
   const editBtns = [...document.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Edit');
-  console.log('Tombol Edit ditemukan:', editBtns.length);
-
+  const rencana = [];
   for (const btn of editBtns) {
     const tr = btn.closest('tr');
-    if (!tr) continue;
+    if (!tr) throw new Error('Tombol Edit tidak memiliki baris tabel.');
     const cells = [...tr.querySelectorAll('td')];
-    const n = cells.length;
-
-    let aspek = '', indikator = '';
-
-    if (n === 10) {
-      aspek = cells[4]?.innerText?.trim() || '';
-      indikator = cells[5]?.innerText?.trim() || '';
-    } else if (n === 6) {
-      aspek = cells[0]?.innerText?.trim() || '';
-      indikator = cells[1]?.innerText?.trim() || '';
-    } else {
-      console.log(`Skip - ${n} kolom`);
-      continue;
-    }
-
+    const index = cells.findIndex(c => ['Kuantitas', 'Kualitas', 'Waktu'].includes(c.innerText.trim()));
+    if (index < 0) throw new Error(`Aspek tidak ditemukan pada baris ${cells.length} sel; proses dihentikan.`);
+    const aspek = cells[index].innerText.trim();
+    const indikator = cells[index + 1]?.innerText?.trim();
+    if (!indikator) throw new Error(`Indikator ${aspek} kosong; proses dihentikan.`);
     const sumberData = hapusKataPertama(indikator);
-    let realisasi = '';
-
-    if (aspek === 'Kuantitas') {
-      realisasi = PERSEN_KUANTITAS;
-    } else if (aspek === 'Kualitas') {
-      realisasi = '100%';
-    } else if (aspek === 'Waktu') {
-      realisasi = `${BULAN} bulan`;
-    } else {
-      console.log(`Skip aspek tidak dikenal: ${aspek}`);
-      continue;
-    }
-
-    console.log(`[${aspek}] → ${realisasi} | ${sumberData.substring(0, 50)}`);
-
-    btn.scrollIntoView({block: 'center'});
-    await delay(500);
-    btn.click();
-    await delay(1500);
-
-    const modal = document.querySelector('.modal.show');
-    if (!modal) { console.log('❌ modal gak muncul'); continue; }
-
-    const inputs = [...modal.querySelectorAll('input, textarea')];
-    if (inputs[0]) await ketikTeks(inputs[0], realisasi);
-    await delay(200);
-    if (inputs[1]) await ketikTeks(inputs[1], sumberData);
-    await delay(300);
-
-    const ok = [...modal.querySelectorAll('button')].find(b => b.textContent.trim() === 'OK');
-    if (ok) { ok.click(); console.log('✅ OK'); }
-
-    await delay(1500);
+    const realisasi = aspek === 'Kuantitas' ? PERSEN_KUANTITAS : aspek === 'Kualitas' ? KUALITAS : `${BULAN} bulan`;
+    const existing = cells[index + 3]?.innerText?.trim() || '';
+    rencana.push({btn, aspek, realisasi, sumberData, existing});
   }
 
-  console.log('🎉 SEMUA REALISASI SELESAI!');
+  console.table(rencana.map(({aspek, realisasi, sumberData, existing}) => ({aspek, realisasi, sumberData, existing: existing || '(kosong)', tindakan: existing ? 'lewati' : 'isi'})));
+  if (!konfirmasi(`Pratinjau ${rencana.length} baris. Lanjutkan mengisi yang kosong? Baris berisi akan dilewati.`)) return console.log('Dibatalkan; tidak ada perubahan.');
+
+  for (const item of rencana) {
+    if (item.existing) { console.log(`[${item.aspek}] dilewati: realisasi sudah terisi.`); continue; }
+    item.btn.scrollIntoView({block: 'center'});
+    await delay(500);
+    item.btn.click();
+    await delay(1000);
+    const modals = [...document.querySelectorAll('.modal.show')];
+    if (modals.length !== 1) throw new Error(`Ditemukan ${modals.length} modal aktif; proses dihentikan.`);
+    const modal = modals[0];
+    const inputs = [...modal.querySelectorAll('input, textarea')];
+    const ok = [...modal.querySelectorAll('button')].find(b => b.textContent.trim() === 'OK');
+    if (inputs.length < 2 || !ok) throw new Error('Form tidak sesuai; proses dihentikan tanpa menyimpan baris ini.');
+    await ketikTeks(inputs[0], item.realisasi);
+    await ketikTeks(inputs[1], item.sumberData);
+    if (inputs[0].value !== item.realisasi || inputs[1].value !== item.sumberData) throw new Error('Nilai tidak masuk sesuai pratinjau; OK tidak ditekan.');
+    if (!konfirmasi(`[${item.aspek}] ${item.realisasi}\nSumber: ${item.sumberData}\nSimpan baris ini?`)) {
+      [...modal.querySelectorAll('button')].find(b => b.textContent.trim() === 'Batal')?.click();
+      continue;
+    }
+    ok.click();
+    await delay(1000);
+  }
+  console.log('Selesai.');
 })();
